@@ -63,7 +63,7 @@ RUN tr -d '\r' < /var/bytefield-svg > /home/dtcuser/bytefield-svg \
     && chmod 755 /home/dtcuser/bytefield-svg
 
 # Mermaid CLI
-ARG VERSION=latest
+ARG VERSION=12.2.0
 RUN yarn add @mermaid-js/mermaid-cli@${VERSION} \
     && yarn cache clean \
     && rm -rf /home/dtcuser/.cache/yarn /home/dtcuser/.cache/puppeteer

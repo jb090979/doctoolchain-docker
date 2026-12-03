@@ -24,6 +24,19 @@ jobs:
         name: Checkout
         uses: actions/checkout@v7
       -
+        name: Lint GitHub Actions workflow
+        run: >-
+          docker run --rm
+          -v "${GITHUB_WORKSPACE}:/repo"
+          -w /repo
+          rhysd/actionlint:1.7.12
+          .github/workflows/standard.yml
+      -
+        name: Lint Dockerfile with Hadolint
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: docker/Dockerfile
+      -
         name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       -
@@ -40,6 +53,16 @@ jobs:
           cache-from: type=gha,scope=doctoolchain-image
           cache-to: type=gha,scope=doctoolchain-image
       -
+        name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: jb090979/doctoolchain:${{ env.IMAGE_VERSION }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      -
         name: Test Image
         run: |
           docker run \
@@ -49,7 +72,7 @@ jobs:
             -v "${GITHUB_WORKSPACE}:/project" \
             -w /project \
             jb090979/doctoolchain:${{ env.IMAGE_VERSION }} \
-            -c "set -euo pipefail; doctoolchain . generatePDF -PinputPath=/project/src/docs/ -PmainConfigFile=docToolchain.groovy 2>&1 | tee /tmp/pdf-build.log; ! grep -q 'Failed to generate image' /tmp/pdf-build.log; test -s /project/build/pdf/arc42/arc42.pdf"
+            -c "set -euo pipefail; mkdir -p /tmp/gradle-home; cp -a /home/dtcuser/.gradle/. /tmp/gradle-home/; export GRADLE_USER_HOME=/tmp/gradle-home; doctoolchain . generatePDF -PinputPath=/project/src/docs/ -PmainConfigFile=docToolchain.groovy 2>&1 | tee /tmp/pdf-build.log; ! grep -q 'Failed to generate image' /tmp/pdf-build.log; test -s /project/build/pdf/arc42/arc42.pdf"
       -
         name: Login to DockerHub
         if: startsWith(github.ref, 'refs/tags/')

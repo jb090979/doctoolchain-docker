@@ -1,12 +1,4 @@
-FROM eclipse-temurin:11-jdk-alpine
-
-RUN apk add --no-cache \
-    python3 \
-    py3-pip
-
-RUN python3 -m venv /opt/venv
-ENV PATH="/opt/venv/bin:${PATH}"
-RUN pip install --upgrade pip
+FROM eclipse-temurin:17-jdk-alpine
 
 # Runtime image
 ENV LC_CTYPE=en_US.UTF-8
@@ -25,14 +17,14 @@ RUN apk add --no-cache \
     git \
     graphviz \
     python3 \
+    py3-docutils \
     ruby \
     ruby-dev \
     py-pygments \
     yaml-dev \
     ttf-dejavu \
     nodejs \
-    npm \
-    openjdk17-jre
+    npm
 
 RUN npm install --global yarn \
     && npm cache clean --force
@@ -44,8 +36,6 @@ RUN gem update --system \
     && gem install pygments.rb --no-document
 
 # Java and Chromium for docToolchain and Puppeteer
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
-ENV PATH="${JAVA_HOME}/bin:${PATH}"
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 ENV CHROME_BIN=/usr/bin/chromium
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true

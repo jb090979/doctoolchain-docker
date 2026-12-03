@@ -5,5 +5,5 @@ if not "%1" == "" (
 )
 
 
-docker run --rm -e JAVA_TOOL_OPTIONS="-Dplantuml.include.path=\"/project/src/docs/arc42/chapters\""  --entrypoint /bin/bash -it -v %cd%:/project %DOCKER_CONTAINER% %DTC_COMMAND%
+docker run --rm --network none -e JAVA_TOOL_OPTIONS="-Dplantuml.include.path=\"/project/src/docs/arc42/chapters\""  --entrypoint /bin/bash -it -v %cd%:/project %DOCKER_CONTAINER% %DTC_COMMAND%
 

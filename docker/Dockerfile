@@ -101,7 +101,7 @@ WORKDIR /home/dtcuser/docToolchain
 RUN cp template_config/Config.groovy . \
     && umask g+w \
     && chmod +x gradlew \
-    && ./gradlew downloadDependencies \
+    && ./gradlew --no-daemon downloadDependencies \
     && rm -rf "${GRADLE_USER_HOME}/daemon" \
     && chmod -R o=u "${GRADLE_USER_HOME}" \
     && chmod -R g=u "${GRADLE_USER_HOME}" \

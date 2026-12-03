@@ -62,7 +62,7 @@ jobs:
             -v "${GITHUB_WORKSPACE}:/project" \
             -w /project \
             jb090979/doctoolchain:${{ env.IMAGE_VERSION }} \
-            -c "set -euo pipefail; mkdir -p /tmp/gradle-home; cp -a /home/dtcuser/.gradle/. /tmp/gradle-home/; export GRADLE_USER_HOME=/tmp/gradle-home; doctoolchain . generatePDF -PinputPath=/project/src/docs/ -PmainConfigFile=docToolchain.groovy 2>&1 | tee /tmp/pdf-build.log; ! grep -q 'Failed to generate image' /tmp/pdf-build.log; test -s /project/build/pdf/arc42/arc42.pdf"
+            -c "set -euo pipefail; mkdir -p /tmp/gradle-home; cp -R /home/dtcuser/.gradle/caches /home/dtcuser/.gradle/wrapper /tmp/gradle-home/; export GRADLE_USER_HOME=/tmp/gradle-home; doctoolchain . generatePDF -PinputPath=/project/src/docs/ -PmainConfigFile=docToolchain.groovy 2>&1 | tee /tmp/pdf-build.log; ! grep -q 'Failed to generate image' /tmp/pdf-build.log; test -s /project/build/pdf/arc42/arc42.pdf"
       -
         name: Test DOCX export and embedded images
         run: |
@@ -74,7 +74,7 @@ jobs:
             -v "${GITHUB_WORKSPACE}:/project" \
             -w /project \
             jb090979/doctoolchain:${{ env.IMAGE_VERSION }} \
-            -c "set -euo pipefail; mkdir -p /tmp/gradle-home; cp -a /home/dtcuser/.gradle/. /tmp/gradle-home/; export GRADLE_USER_HOME=/tmp/gradle-home; doctoolchain . convertToDocx -PinputPath=/project/src/docs/ -PmainConfigFile=docToolchain.groovy 2>&1 | tee /tmp/docx-build.log; ! grep -Eq 'Failed to generate image|Could not fetch resource|Could not convert image' /tmp/docx-build.log; python3 scripts/check-docx-images.py"
+            -c "set -euo pipefail; mkdir -p /tmp/gradle-home; cp -R /home/dtcuser/.gradle/caches /home/dtcuser/.gradle/wrapper /tmp/gradle-home/; export GRADLE_USER_HOME=/tmp/gradle-home; doctoolchain . convertToDocx -PinputPath=/project/src/docs/ -PmainConfigFile=docToolchain.groovy 2>&1 | tee /tmp/docx-build.log; ! grep -Eq 'Failed to generate image|Could not fetch resource|Could not convert image' /tmp/docx-build.log; python3 scripts/check-docx-images.py"
       -
         name: Login to DockerHub
         if: startsWith(github.ref, 'refs/tags/')

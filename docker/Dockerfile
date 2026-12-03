@@ -1,83 +1,113 @@
 FROM eclipse-temurin:11-jdk-alpine
 
-# see https://github.com/docker-library/openjdk/issues/73
-ENV LC_CTYPE en_US.UTF-8
+RUN apk add --no-cache \
+    python3 \
+    py3-pip
 
-RUN addgroup -S dtcgroup && adduser -S dtcuser -G dtcgroup
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}"
+RUN pip install --upgrade pip
 
-RUN apk update && apk upgrade && apk add --no-cache build-base
+# Runtime image
+ENV LC_CTYPE=en_US.UTF-8
 
-RUN	echo "add needed tools" && \
-    apk add --no-cache curl wget zip unzip git bash --virtual build-dependencies build-base\
+# User and runtime packages
+RUN addgroup -S dtcgroup \
+    && adduser -S dtcuser -G dtcgroup
+
+RUN apk add --no-cache \
+    bash \
+    build-base \
+    curl \
+    wget \
+    zip \
+    unzip \
     git \
     graphviz \
     python3 \
+    ruby \
     ruby-dev \
     py-pygments \
     yaml-dev \
-    ttf-dejavu
-RUN gem update --system
-RUN gem install rdoc --no-document
-RUN gem install pygments.rb
+    ttf-dejavu \
+    nodejs \
+    npm \
+    openjdk17-jre
 
-WORKDIR /opt
-RUN wget https://github.com/jgm/pandoc/releases/download/3.0.1/pandoc-3.0.1-linux-amd64.tar.gz -O /opt/pandoc.tar.gz
-RUN tar -xzf /opt/pandoc.tar.gz -C /opt
-RUN rm /opt/pandoc.tar.gz
-ENV PATH=$PATH:/opt/pandoc-3.0.1/bin/
-
-ENV CHROME_BIN="/usr/bin/chromium-browser" \
-    PUPPETEER_SKIP_CHROMIUM_DOWNLOAD="true"
-
-ARG VERSION
-
-ADD install-dependencies.sh install-dependencies.sh
-RUN chmod 755 install-dependencies.sh && /bin/sh install-dependencies.sh
+RUN npm install --global yarn \
+    && npm cache clean --force
 
 
-RUN apk add --update nodejs npm
-RUN npm install --global yarn
+# Ruby support for Asciidoctor
+RUN gem update --system \
+    && gem install rdoc --no-document \
+    && gem install pygments.rb --no-document
 
+# Java and Chromium for docToolchain and Puppeteer
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV CHROME_BIN=/usr/bin/chromium
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+
+COPY install-dependencies.sh /tmp/install-dependencies.sh
+RUN chmod 755 /tmp/install-dependencies.sh \
+    && /bin/sh /tmp/install-dependencies.sh \
+    && rm -f /tmp/install-dependencies.sh
+
+# Puppeteer config is stored at /, so update it while still running as root.
+COPY puppeteer-config.json /puppeteer-config.json
+RUN sed -i 's#/usr/bin/chromium-browser#/usr/bin/chromium#' /puppeteer-config.json
+
+# User setup and helper scripts
 USER dtcuser
 WORKDIR /home/dtcuser
 ENV HOME=/home/dtcuser
 
-ADD puppeteer-config.json  /puppeteer-config.json
-ADD mmdc.sh /var/mmdc
-RUN cp /var/mmdc /home/dtcuser/mmdc && chmod 755 /home/dtcuser/mmdc
-ADD bytefield-svg.sh /var/bytefield-svg
-RUN cp /var/bytefield-svg /home/dtcuser/bytefield-svg && chmod 755 /home/dtcuser/bytefield-svg
+COPY mmdc.sh /var/mmdc
+RUN cp /var/mmdc /home/dtcuser/mmdc \
+    && chmod 755 /home/dtcuser/mmdc
 
+COPY bytefield-svg.sh /var/bytefield-svg
+RUN tr -d '\r' < /var/bytefield-svg > /home/dtcuser/bytefield-svg \
+    && chmod 755 /home/dtcuser/bytefield-svg
 
-RUN yarn add @mermaid-js/mermaid-cli@$VERSION
-RUN npm install bytefield-svg
+# Mermaid CLI
+ARG VERSION=latest
+RUN yarn add @mermaid-js/mermaid-cli@${VERSION} \
+    && yarn cache clean \
+    && rm -rf /home/dtcuser/.cache/yarn /home/dtcuser/.cache/puppeteer
+
+# Bytefield SVG
+RUN npm install bytefield-svg \
+    && npm cache clean --force \
+    && rm -rf /home/dtcuser/.npm
 
 ENV GRADLE_USER_HOME=/home/dtcuser/.gradle
 
-ARG DTC_VERSION=v3.1.1
-RUN     git clone --branch ng https://github.com/docToolchain/docToolchain.git  && \
-        cd docToolchain && \
-        git fetch --tags && \
-        git checkout ${DTC_VERSION} && \
-        git submodule update -i && \
-        # remove .git folders
-        rm -rf `find -type d -name .git` && \
-        umask g+w && \
-        ./gradlew downloadDependencies && \
-        chmod -R o=u $GRADLE_USER_HOME && \
-        chmod -R g=u $GRADLE_USER_HOME && \
-        rm -r $GRADLE_USER_HOME/daemon && \
-        chmod -R o=u $HOME
-
+# docToolchain
+ARG DTC_VERSION=v3.5.0
+RUN curl -fsSL \
+        "https://github.com/docToolchain/docToolchain/releases/download/${DTC_VERSION}/docToolchain-${DTC_VERSION#v}.zip" \
+        -o /tmp/docToolchain.zip \
+    && unzip /tmp/docToolchain.zip -d /tmp \
+    && rm -f /tmp/docToolchain.zip \
+    && mv "/tmp/docToolchain-${DTC_VERSION#v}" /home/dtcuser/docToolchain \
+    && cd /home/dtcuser/docToolchain \
+    && cp template_config/Config.groovy . \
+    && umask g+w \
+    && chmod +x gradlew \
+    && ./gradlew downloadDependencies \
+    && rm -rf "${GRADLE_USER_HOME}/daemon" \
+    && chmod -R o=u "${GRADLE_USER_HOME}" \
+    && chmod -R g=u "${GRADLE_USER_HOME}" \
+    && chmod -R o=u "${HOME}"
 
 ENV PATH="/home/dtcuser/docToolchain/bin:${PATH}"
-ENV PATH="/home/dtcuser/:${PATH}"
+ENV PATH="/home/dtcuser:${PATH}"
 
-
+# Project directory
 USER dtcuser
-
 WORKDIR /project
-
-VOLUME /project
-
-ENTRYPOINT /bin/bash
+VOLUME ["/project"]
+ENTRYPOINT ["/bin/bash"]

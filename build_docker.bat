@@ -1,3 +1,6 @@
-docker rmi mydoc_v3.1.1
-docker build -t mydoc_v3.1.1 docker
+set DTC_VERSION=v3.5.0
+set DOCKER_VERSION=%DTC_VERSION%.0
+set DOCKER_PROJECT=doctool:%DOCKER_VERSION%
+docker build  --build-arg="DTC_VERSION=%DTC_VERSION%" -t %DOCKER_PROJECT% docker
+
 

@@ -26,6 +26,15 @@ RUN apk add --no-cache \
     nodejs \
     npm
 
+# Pandoc (official Linux amd64 release)
+ARG PANDOC_VERSION=3.14
+RUN curl -fsSL \
+        "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
+        -o /tmp/pandoc.tar.gz \
+    && tar -xzf /tmp/pandoc.tar.gz -C /opt \
+    && rm -f /tmp/pandoc.tar.gz
+ENV PATH="/opt/pandoc-${PANDOC_VERSION}/bin:${PATH}"
+
 RUN npm install --global yarn \
     && npm cache clean --force
 

@@ -16,6 +16,7 @@ RUN apk add --no-cache \
     unzip \
     git \
     graphviz \
+    rsvg-convert \
     python3 \
     py3-docutils \
     ruby \
@@ -34,6 +35,9 @@ RUN curl -fsSL \
     && tar -xzf /tmp/pandoc.tar.gz -C /opt \
     && rm -f /tmp/pandoc.tar.gz
 ENV PATH="/opt/pandoc-${PANDOC_VERSION}/bin:${PATH}"
+RUN pandoc --version
+# Pandoc uses this to embed PNG fallbacks for SVG images in DOCX.
+RUN rsvg-convert --version
 
 RUN npm install --global yarn \
     && npm cache clean --force

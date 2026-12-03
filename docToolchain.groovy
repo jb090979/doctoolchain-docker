@@ -6,6 +6,10 @@ outputPath = 'build'
 
 inputPath = 'src/docs';
 
+// Pandoc runs in build/docbook, but arc42.xml references images relative to
+// build/docbook/arc42 (../images). Resolve those paths from the XML directory.
+pandocOptions = ['--resource-path=arc42', '--lua-filter=/project/scripts/docx-images.lua']
+
 // the pdfThemeDir config in this file is outdated.
 // please check http://doctoolchain.org/docToolchain/v2.0.x/020_tutorial/030_generateHTML.html#_pdf_style for further details
 // pdfThemeDir = './src/docs/pdfTheme'
@@ -13,7 +17,7 @@ inputPath = 'src/docs';
 inputFiles = [
         //[file: 'doctoolchain_demo.adoc',       formats: ['html','pdf']],
         //[file: 'arc42-template.adoc',    formats: ['html','pdf']],
-	[file: 'arc42/arc42.adoc', formats: ['html','pdf']],
+	[file: 'arc42/arc42.adoc', formats: ['html','pdf','docx']],
 	/** inputFiles **/
 ]
 

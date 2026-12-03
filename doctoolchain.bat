@@ -1,5 +1,5 @@
 set DTC_COMMAND=
-set DOCKER_CONTAINER=doctool:v3.5.0.0
+set DOCKER_CONTAINER=doctool:v3.5.0.3
 if not "%1" == "" (
   set DTC_COMMAND=-c "doctoolchain . %1 %2 %3 %4 %5 %6 %7 %8 %9 -PinputPath=/project/src/docs/ -PmainConfigFile=docToolchain.groovy && exit"
 )

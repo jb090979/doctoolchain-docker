@@ -49,9 +49,9 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: docker
-          load: true
           no-cache: true
           tags: jb090979/doctoolchain:${{ env.IMAGE_VERSION }}
+          outputs: type=docker
       -
         name: Test PDF export
         run: |

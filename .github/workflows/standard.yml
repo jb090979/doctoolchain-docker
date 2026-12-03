@@ -59,10 +59,65 @@ jobs:
         with:
           scan-type: image
           image-ref: jb090979/doctoolchain:${{ env.IMAGE_VERSION }}
-          format: table
+          format: json
+          output: trivy-report.json
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: '1'
+          exit-code: '0'
+      -
+        name: Summarize Trivy findings
+        id: trivy-summary
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from collections import Counter
+
+          with open("trivy-report.json", encoding="utf-8") as report_file:
+              report = json.load(report_file)
+
+          findings = []
+          for result in report.get("Results") or []:
+              for vulnerability in result.get("Vulnerabilities") or []:
+                  findings.append((result.get("Target", "image"), vulnerability))
+
+          counts = Counter(vulnerability.get("Severity", "UNKNOWN") for _, vulnerability in findings)
+          lines = ["## Trivy image scan", "", f"Findings: **{len(findings)}**"]
+          lines.extend(f"- {severity}: {counts[severity]}" for severity in ("CRITICAL", "HIGH") if counts[severity])
+          lines.extend(["", "First 25 affected packages:"])
+          for target, vulnerability in findings[:25]:
+              package = vulnerability.get("PkgName", "unknown")
+              installed = vulnerability.get("InstalledVersion", "?")
+              vuln_id = vulnerability.get("VulnerabilityID", "unknown")
+              fixed = vulnerability.get("FixedVersion")
+              fix_text = f" → fix {fixed}" if fixed else " → no fix listed"
+              lines.append(f"- `{package}@{installed}` — {vuln_id}{fix_text} ({target})")
+          if len(findings) > 25:
+              lines.append(f"- … plus {len(findings) - 25} more; see the `trivy-report` workflow artifact.")
+
+          summary = "\n".join(lines) + "\n"
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary_file:
+              summary_file.write(summary)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output_file:
+              output_file.write(f"has-findings={'true' if findings else 'false'}\n")
+          PY
+      -
+        name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy-report.json
+          if-no-files-found: ignore
+          retention-days: 7
+      -
+        name: Enforce Trivy vulnerability gate
+        if: steps.trivy-summary.outputs.has-findings == 'true'
+        run: |
+          echo "Trivy found HIGH/CRITICAL vulnerabilities with fixes available. See the summary and trivy-report artifact."
+          exit 1
       -
         name: Test Image
         run: |

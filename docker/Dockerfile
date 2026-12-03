@@ -26,14 +26,14 @@ RUN apk add --no-cache \
     nodejs \
     npm
 
-RUN npm install --global yarn \
+RUN npm install --global yarn@1.22.22 \
     && npm cache clean --force
 
 
 # Ruby support for Asciidoctor
 RUN gem update --system \
-    && gem install rdoc --no-document \
-    && gem install pygments.rb --no-document
+    && gem install rdoc:8.1.0 --no-document \
+    && gem install pygments.rb:5.0.0 --no-document
 
 # Java and Chromium for docToolchain and Puppeteer
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
@@ -69,7 +69,7 @@ RUN yarn add @mermaid-js/mermaid-cli@${VERSION} \
     && rm -rf /home/dtcuser/.cache/yarn /home/dtcuser/.cache/puppeteer
 
 # Bytefield SVG
-RUN npm install bytefield-svg \
+RUN npm install bytefield-svg@1.11.0 \
     && npm cache clean --force \
     && rm -rf /home/dtcuser/.npm
 
@@ -82,9 +82,10 @@ RUN curl -fsSL \
         -o /tmp/docToolchain.zip \
     && unzip /tmp/docToolchain.zip -d /tmp \
     && rm -f /tmp/docToolchain.zip \
-    && mv "/tmp/docToolchain-${DTC_VERSION#v}" /home/dtcuser/docToolchain \
-    && cd /home/dtcuser/docToolchain \
-    && cp template_config/Config.groovy . \
+    && mv "/tmp/docToolchain-${DTC_VERSION#v}" /home/dtcuser/docToolchain
+
+WORKDIR /home/dtcuser/docToolchain
+RUN cp template_config/Config.groovy . \
     && umask g+w \
     && chmod +x gradlew \
     && ./gradlew downloadDependencies \
